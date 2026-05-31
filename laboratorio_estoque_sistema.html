@@ -1,0 +1,678 @@
+
+<h2 class="sr-only">Sistema de Controle de Estoque Laboratorial — painel principal com cadastro de produtos, monitoramento e alertas</h2>
+<style>
+:root {
+  --navy: #1a2e4a;
+  --navy-light: #243a5e;
+  --teal: #1D9E75;
+  --teal-light: #E1F5EE;
+  --amber: #BA7517;
+  --amber-light: #FAEEDA;
+  --red: #A32D2D;
+  --red-light: #FCEBEB;
+  --blue: #185FA5;
+  --blue-light: #E6F1FB;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); }
+.app { display: flex; flex-direction: column; gap: 0; min-height: 600px; }
+.topbar {
+  background: var(--navy);
+  color: #fff;
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: var(--border-radius-lg) var(--border-radius-lg) 0 0;
+}
+.topbar-title { display: flex; align-items: center; gap: 10px; }
+.topbar-title span { font-size: 15px; font-weight: 500; letter-spacing: 0.01em; }
+.badge-alert {
+  background: #E24B4A; color: #fff;
+  font-size: 11px; font-weight: 500;
+  padding: 2px 8px; border-radius: 99px;
+}
+.nav {
+  background: var(--navy-light);
+  display: flex; gap: 2px;
+  padding: 0 12px;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.nav-btn {
+  background: transparent; border: none;
+  color: rgba(255,255,255,0.55);
+  padding: 10px 14px; font-size: 13px;
+  cursor: pointer; display: flex; align-items: center; gap: 6px;
+  border-bottom: 2px solid transparent; transition: all 0.15s;
+}
+.nav-btn.active { color: #fff; border-bottom-color: #1D9E75; }
+.nav-btn:hover { color: rgba(255,255,255,0.85); }
+.content { padding: 16px; background: var(--color-background-tertiary); flex: 1; }
+.page { display: none; }
+.page.active { display: block; }
+
+.metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+.metric-card {
+  background: var(--color-background-primary);
+  border: 0.5px solid var(--color-border-tertiary);
+  border-radius: var(--border-radius-md);
+  padding: 12px 14px;
+}
+.metric-label { font-size: 11px; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
+.metric-value { font-size: 22px; font-weight: 500; }
+.metric-value.ok { color: #0F6E56; }
+.metric-value.warn { color: #BA7517; }
+.metric-value.danger { color: #A32D2D; }
+.metric-sub { font-size: 11px; color: var(--color-text-tertiary); margin-top: 2px; }
+
+.section-title { font-size: 13px; font-weight: 500; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px; }
+
+.alerts-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.alert-item {
+  background: var(--color-background-primary);
+  border-radius: var(--border-radius-md);
+  padding: 10px 14px;
+  display: flex; align-items: center; gap: 10px;
+  border-left: 3px solid;
+}
+.alert-item.critical { border-color: #E24B4A; }
+.alert-item.warning { border-color: #EF9F27; }
+.alert-item.info { border-color: #378ADD; }
+.alert-icon { font-size: 18px; width: 24px; text-align: center; flex-shrink: 0; }
+.alert-icon.critical { color: #A32D2D; }
+.alert-icon.warning { color: #BA7517; }
+.alert-icon.info { color: #185FA5; }
+.alert-body { flex: 1; }
+.alert-title { font-size: 13px; font-weight: 500; }
+.alert-desc { font-size: 12px; color: var(--color-text-secondary); margin-top: 1px; }
+.alert-time { font-size: 11px; color: var(--color-text-tertiary); }
+.btn-dismiss {
+  background: transparent; border: 0.5px solid var(--color-border-secondary);
+  border-radius: var(--border-radius-md); padding: 4px 10px;
+  font-size: 11px; color: var(--color-text-secondary); cursor: pointer;
+}
+.btn-dismiss:hover { background: var(--color-background-secondary); }
+
+.table-wrap { background: var(--color-background-primary); border-radius: var(--border-radius-lg); border: 0.5px solid var(--color-border-tertiary); overflow: hidden; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+th { padding: 9px 12px; text-align: left; font-size: 11px; font-weight: 500; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: 0.05em; background: var(--color-background-secondary); border-bottom: 0.5px solid var(--color-border-tertiary); }
+td { padding: 10px 12px; border-bottom: 0.5px solid var(--color-border-tertiary); vertical-align: middle; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--color-background-secondary); }
+
+.pill {
+  display: inline-block; padding: 2px 9px;
+  border-radius: 99px; font-size: 11px; font-weight: 500;
+}
+.pill.ok { background: #E1F5EE; color: #0F6E56; }
+.pill.warn { background: #FAEEDA; color: #854F0B; }
+.pill.danger { background: #FCEBEB; color: #791F1F; }
+.pill.info { background: #E6F1FB; color: #0C447C; }
+
+.progress-bar-wrap { width: 80px; height: 6px; background: var(--color-border-tertiary); border-radius: 99px; overflow: hidden; }
+.progress-bar { height: 100%; border-radius: 99px; }
+
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.form-group { display: flex; flex-direction: column; gap: 5px; }
+.form-group.full { grid-column: 1 / -1; }
+.form-label { font-size: 12px; color: var(--color-text-secondary); font-weight: 500; }
+.form-input, .form-select {
+  padding: 8px 10px; font-size: 13px;
+  border: 0.5px solid var(--color-border-secondary);
+  border-radius: var(--border-radius-md);
+  background: var(--color-background-primary);
+  color: var(--color-text-primary);
+  width: 100%;
+}
+.form-input:focus, .form-select:focus { outline: none; border-color: #1D9E75; box-shadow: 0 0 0 2px rgba(29,158,117,0.15); }
+
+.btn-primary {
+  background: #1a2e4a; color: #fff; border: none;
+  border-radius: var(--border-radius-md); padding: 9px 20px;
+  font-size: 13px; font-weight: 500; cursor: pointer;
+}
+.btn-primary:hover { background: #243a5e; }
+.btn-secondary {
+  background: transparent; color: var(--color-text-primary);
+  border: 0.5px solid var(--color-border-secondary);
+  border-radius: var(--border-radius-md); padding: 9px 16px;
+  font-size: 13px; cursor: pointer;
+}
+.btn-secondary:hover { background: var(--color-background-secondary); }
+.form-actions { display: flex; gap: 10px; margin-top: 6px; }
+
+.mov-row { display: flex; gap: 10px; align-items: flex-end; margin-bottom: 14px; }
+.mov-row .form-group { flex: 1; margin: 0; }
+.mov-row .form-select, .mov-row .form-input { margin: 0; }
+
+.history-list { display: flex; flex-direction: column; gap: 6px; }
+.history-item {
+  background: var(--color-background-primary);
+  border: 0.5px solid var(--color-border-tertiary);
+  border-radius: var(--border-radius-md);
+  padding: 9px 14px;
+  display: flex; align-items: center; gap: 10px;
+}
+.history-icon { font-size: 16px; }
+.history-icon.entrada { color: #0F6E56; }
+.history-icon.saida { color: #A32D2D; }
+.history-body { flex: 1; font-size: 13px; }
+.history-meta { font-size: 11px; color: var(--color-text-secondary); margin-top: 1px; }
+.history-qty { font-size: 13px; font-weight: 500; }
+.history-qty.entrada { color: #0F6E56; }
+.history-qty.saida { color: #A32D2D; }
+
+.uso-card {
+  background: var(--color-background-primary);
+  border: 0.5px solid var(--color-border-tertiary);
+  border-radius: var(--border-radius-lg);
+  padding: 14px;
+  margin-bottom: 10px;
+}
+.uso-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+.uso-name { font-size: 14px; font-weight: 500; }
+.uso-brand { font-size: 11px; color: var(--color-text-secondary); margin-top: 2px; }
+.uso-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.uso-stat { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 8px 10px; text-align: center; }
+.uso-stat-label { font-size: 10px; color: var(--color-text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; }
+.uso-stat-value { font-size: 16px; font-weight: 500; margin-top: 2px; }
+
+.empty { text-align: center; padding: 32px 0; color: var(--color-text-tertiary); font-size: 13px; }
+.empty i { font-size: 32px; margin-bottom: 8px; display: block; }
+
+.top-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+</style>
+
+<div class="app">
+  <div class="topbar">
+    <div class="topbar-title">
+      <i class="ti ti-flask" aria-hidden="true" style="font-size:20px"></i>
+      <span>LabEstoque — Controle de Estoque Laboratorial</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <i class="ti ti-bell" aria-hidden="true" style="font-size:18px"></i>
+      <span class="badge-alert" id="alert-count">3 alertas</span>
+    </div>
+  </div>
+
+  <div class="nav">
+    <button class="nav-btn active" onclick="showPage('dashboard')" id="nav-dashboard">
+      <i class="ti ti-layout-dashboard" aria-hidden="true"></i> Painel
+    </button>
+    <button class="nav-btn" onclick="showPage('produtos')" id="nav-produtos">
+      <i class="ti ti-package" aria-hidden="true"></i> Produtos
+    </button>
+    <button class="nav-btn" onclick="showPage('movimentacao')" id="nav-movimentacao">
+      <i class="ti ti-arrows-exchange" aria-hidden="true"></i> Movimentação
+    </button>
+    <button class="nav-btn" onclick="showPage('uso')" id="nav-uso">
+      <i class="ti ti-chart-bar" aria-hidden="true"></i> Uso Periódico
+    </button>
+    <button class="nav-btn" onclick="showPage('cadastro')" id="nav-cadastro">
+      <i class="ti ti-circle-plus" aria-hidden="true"></i> Cadastrar
+    </button>
+  </div>
+
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="metrics">
+        <div class="metric-card">
+          <div class="metric-label">Total de produtos</div>
+          <div class="metric-value ok" id="m-total">—</div>
+          <div class="metric-sub">itens cadastrados</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Estoque crítico</div>
+          <div class="metric-value danger" id="m-critico">—</div>
+          <div class="metric-sub">precisam reposição</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Vencendo em breve</div>
+          <div class="metric-value warn" id="m-vencendo">—</div>
+          <div class="metric-sub">próximos 30 dias</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Movimentos hoje</div>
+          <div class="metric-value info" id="m-hoje">—</div>
+          <div class="metric-sub">entradas + saídas</div>
+        </div>
+      </div>
+
+      <div class="section-title"><i class="ti ti-bell-ringing" aria-hidden="true"></i> Notificações ativas</div>
+      <div class="alerts-list" id="alerts-list"></div>
+
+      <div class="section-title" style="margin-top:16px"><i class="ti ti-clock-hour-3" aria-hidden="true"></i> Últimas movimentações</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:35%">Produto</th>
+              <th style="width:15%">Tipo</th>
+              <th style="width:15%">Qtd</th>
+              <th style="width:20%">Data/hora</th>
+              <th style="width:15%">Usuário</th>
+            </tr>
+          </thead>
+          <tbody id="recent-mov"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- PRODUTOS -->
+    <div class="page" id="page-produtos">
+      <div class="top-row">
+        <div class="section-title" style="margin:0"><i class="ti ti-package" aria-hidden="true"></i> Todos os produtos</div>
+        <input type="text" class="form-input" style="width:200px;padding:6px 10px;font-size:12px" placeholder="Buscar produto..." oninput="filtrarProdutos(this.value)" />
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:22%">Produto</th>
+              <th style="width:15%">Marca</th>
+              <th style="width:11%">Estoque</th>
+              <th style="width:14%">Uso por exam.</th>
+              <th style="width:10%">Exames disp.</th>
+              <th style="width:14%">Validade</th>
+              <th style="width:14%">Status</th>
+            </tr>
+          </thead>
+          <tbody id="produtos-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- MOVIMENTAÇÃO -->
+    <div class="page" id="page-movimentacao">
+      <div class="section-title"><i class="ti ti-arrows-exchange" aria-hidden="true"></i> Registrar movimentação</div>
+      <div class="table-wrap" style="padding:16px; margin-bottom:16px">
+        <div class="mov-row">
+          <div class="form-group">
+            <div class="form-label">Produto</div>
+            <select class="form-select" id="mov-produto"></select>
+          </div>
+          <div class="form-group" style="max-width:120px">
+            <div class="form-label">Tipo</div>
+            <select class="form-select" id="mov-tipo">
+              <option value="entrada">Entrada</option>
+              <option value="saida">Saída</option>
+            </select>
+          </div>
+          <div class="form-group" style="max-width:100px">
+            <div class="form-label">Quantidade</div>
+            <input type="number" class="form-input" id="mov-qtd" min="1" value="1" />
+          </div>
+          <div class="form-group" style="max-width:140px">
+            <div class="form-label">Responsável</div>
+            <input type="text" class="form-input" id="mov-resp" placeholder="Nome" />
+          </div>
+          <div class="form-group" style="flex:0">
+            <div class="form-label" style="opacity:0">—</div>
+            <button class="btn-primary" onclick="registrarMovimento()">Registrar</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-title"><i class="ti ti-history" aria-hidden="true"></i> Histórico</div>
+      <div class="history-list" id="history-list"></div>
+    </div>
+
+    <!-- USO PERIÓDICO -->
+    <div class="page" id="page-uso">
+      <div class="section-title"><i class="ti ti-chart-bar" aria-hidden="true"></i> Consumo e uso periódico de reagentes</div>
+      <div id="uso-cards"></div>
+    </div>
+
+    <!-- CADASTRO -->
+    <div class="page" id="page-cadastro">
+      <div class="section-title"><i class="ti ti-circle-plus" aria-hidden="true"></i> Cadastrar novo produto/reagente</div>
+      <div class="table-wrap" style="padding:20px">
+        <div class="form-grid">
+          <div class="form-group">
+            <div class="form-label">Nome do produto</div>
+            <input type="text" class="form-input" id="c-nome" placeholder="Ex: Reagente Glicose Líquida" />
+          </div>
+          <div class="form-group">
+            <div class="form-label">Marca / fabricante</div>
+            <input type="text" class="form-input" id="c-marca" placeholder="Ex: Labtest, Bioclin..." />
+          </div>
+          <div class="form-group">
+            <div class="form-label">Categoria</div>
+            <select class="form-select" id="c-categoria">
+              <option>Reagente</option>
+              <option>Consumível</option>
+              <option>EPIs</option>
+              <option>Vidraria</option>
+              <option>Outro</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <div class="form-label">Unidade de medida</div>
+            <select class="form-select" id="c-unidade">
+              <option>unidade</option>
+              <option>frasco</option>
+              <option>caixa</option>
+              <option>litro</option>
+              <option>ml</option>
+              <option>par</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <div class="form-label">Quantidade inicial em estoque</div>
+            <input type="number" class="form-input" id="c-qtd" min="0" value="0" />
+          </div>
+          <div class="form-group">
+            <div class="form-label">Estoque mínimo (alerta)</div>
+            <input type="number" class="form-input" id="c-minimo" min="1" value="5" />
+          </div>
+          <div class="form-group">
+            <div class="form-label">Data de validade</div>
+            <input type="date" class="form-input" id="c-validade" />
+          </div>
+          <div class="form-group">
+            <div class="form-label">Usos por frasco/unidade (reagentes)</div>
+            <input type="number" class="form-input" id="c-usos" min="0" value="0" placeholder="0 = não aplicável" />
+          </div>
+          <div class="form-group full">
+            <div class="form-label">Observações</div>
+            <input type="text" class="form-input" id="c-obs" placeholder="Instruções de armazenamento, fornecedor, lote..." />
+          </div>
+        </div>
+        <div class="form-actions">
+          <button class="btn-primary" onclick="cadastrarProduto()"><i class="ti ti-check" aria-hidden="true"></i> Cadastrar produto</button>
+          <button class="btn-secondary" onclick="limparForm()">Limpar</button>
+        </div>
+        <div id="form-msg" style="margin-top:10px;font-size:13px"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const hoje = new Date();
+function daysFromNow(dateStr) {
+  if (!dateStr) return null;
+  const d = new Date(dateStr);
+  return Math.ceil((d - hoje) / (1000 * 60 * 60 * 24));
+}
+function formatDate(dateStr) {
+  if (!dateStr) return '—';
+  const [y,m,d] = dateStr.split('-');
+  return `${d}/${m}/${y}`;
+}
+
+let produtos = [
+  { id: 1, nome: 'Reagente Glicose Líquida', marca: 'Labtest', categoria: 'Reagente', unidade: 'frasco', qtd: 3, minimo: 5, validade: '2025-08-14', usosPorFrasco: 50, usosRealizados: 38, obs: 'Manter refrigerado 2-8°C' },
+  { id: 2, nome: 'Reagente Colesterol Total', marca: 'Bioclin', categoria: 'Reagente', unidade: 'frasco', qtd: 8, minimo: 4, validade: '2025-11-20', usosPorFrasco: 60, usosRealizados: 12, obs: '' },
+  { id: 3, nome: 'Luvas Nitrílica M', marca: 'Supermax', categoria: 'EPIs', unidade: 'caixa', qtd: 2, minimo: 3, validade: '2027-01-01', usosPorFrasco: 0, usosRealizados: 0, obs: '' },
+  { id: 4, nome: 'Reagente Hemoglobina', marca: 'Gold Analisa', categoria: 'Reagente', unidade: 'frasco', qtd: 6, minimo: 3, validade: '2025-07-05', usosPorFrasco: 40, usosRealizados: 35, obs: 'Lote: HB-2024-11' },
+  { id: 5, nome: 'Ponteiras Azul 1000µl', marca: 'Kasvi', categoria: 'Consumível', unidade: 'caixa', qtd: 12, minimo: 4, validade: '', usosPorFrasco: 0, usosRealizados: 0, obs: '' },
+  { id: 6, nome: 'Reagente TGO/AST', marca: 'Labtest', categoria: 'Reagente', unidade: 'frasco', qtd: 4, minimo: 4, validade: '2025-06-30', usosPorFrasco: 50, usosRealizados: 48, obs: '' },
+];
+
+let historico = [
+  { prodId: 1, tipo: 'entrada', qtd: 5, data: '2025-06-10 08:30', resp: 'Ana Lima' },
+  { prodId: 4, tipo: 'saida', qtd: 1, data: '2025-06-10 09:15', resp: 'Carlos M.' },
+  { prodId: 6, tipo: 'saida', qtd: 2, data: '2025-06-10 10:00', resp: 'Ana Lima' },
+  { prodId: 2, tipo: 'entrada', qtd: 4, data: '2025-06-09 14:00', resp: 'Roberto S.' },
+  { prodId: 3, tipo: 'saida', qtd: 1, data: '2025-06-09 11:30', resp: 'Juliana P.' },
+];
+
+let nextId = 7;
+
+function getProdNome(id) {
+  const p = produtos.find(x => x.id === id);
+  return p ? p.nome : '—';
+}
+
+function getStatus(p) {
+  const days = daysFromNow(p.validade);
+  if (p.validade && days !== null && days <= 0) return { label: 'Vencido', cls: 'danger' };
+  if (p.qtd <= 0) return { label: 'Sem estoque', cls: 'danger' };
+  if (p.qtd <= p.minimo) return { label: 'Crítico', cls: 'warn' };
+  if (p.validade && days !== null && days <= 30) return { label: 'Vence em breve', cls: 'warn' };
+  if (p.usosPorFrasco > 0) {
+    const usosRestantes = (p.qtd * p.usosPorFrasco) - p.usosRealizados;
+    if (usosRestantes <= p.minimo * p.usosPorFrasco * 0.3) return { label: 'Poucos usos', cls: 'warn' };
+  }
+  return { label: 'Normal', cls: 'ok' };
+}
+
+function getAlerts() {
+  const alerts = [];
+  produtos.forEach(p => {
+    const days = daysFromNow(p.validade);
+    if (p.validade && days !== null && days <= 0) {
+      alerts.push({ type: 'critical', icon: 'ti-circle-x', title: `${p.nome} — VENCIDO`, desc: `Marca: ${p.marca} | Venceu em ${formatDate(p.validade)}. Retire do estoque.`, time: 'Agora' });
+    } else if (p.qtd <= 0) {
+      alerts.push({ type: 'critical', icon: 'ti-box-off', title: `${p.nome} — SEM ESTOQUE`, desc: `Marca: ${p.marca} | Faça reposição imediatamente.`, time: 'Agora' });
+    } else if (p.qtd <= p.minimo) {
+      alerts.push({ type: 'warning', icon: 'ti-alert-triangle', title: `${p.nome} — Estoque mínimo`, desc: `Marca: ${p.marca} | Restam ${p.qtd} ${p.unidade}(s). Mínimo: ${p.minimo}. Encomendar reposição.`, time: 'Hoje' });
+    } else if (p.validade && days !== null && days <= 30) {
+      alerts.push({ type: 'warning', icon: 'ti-calendar-exclamation', title: `${p.nome} — Vence em ${days} dias`, desc: `Marca: ${p.marca} | Validade: ${formatDate(p.validade)}. Priorize o uso.`, time: 'Hoje' });
+    } else if (p.usosPorFrasco > 0) {
+      const usosRestantes = (p.qtd * p.usosPorFrasco) - p.usosRealizados;
+      const pct = usosRestantes / (p.qtd * p.usosPorFrasco);
+      if (pct <= 0.2) {
+        alerts.push({ type: 'info', icon: 'ti-flask', title: `${p.nome} — Poucos usos restantes`, desc: `Marca: ${p.marca} | ~${usosRestantes} usos restantes de ${p.usosPorFrasco * p.qtd} totais.`, time: 'Info' });
+      }
+    }
+  });
+  return alerts;
+}
+
+function renderDashboard() {
+  const total = produtos.length;
+  const critico = produtos.filter(p => p.qtd <= p.minimo).length;
+  const vencendo = produtos.filter(p => { const d = daysFromNow(p.validade); return d !== null && d > 0 && d <= 30; }).length;
+  const hoje30 = historico.filter(h => h.data.startsWith('2025-06-10')).length;
+  document.getElementById('m-total').textContent = total;
+  document.getElementById('m-critico').textContent = critico;
+  document.getElementById('m-vencendo').textContent = vencendo;
+  document.getElementById('m-hoje').textContent = hoje30;
+
+  const alerts = getAlerts();
+  document.getElementById('alert-count').textContent = alerts.length + ' alertas';
+  const al = document.getElementById('alerts-list');
+  if (alerts.length === 0) {
+    al.innerHTML = '<div class="alert-item info" style="border-color:#1D9E75"><span class="alert-icon info"><i class="ti ti-circle-check"></i></span><div class="alert-body"><div class="alert-title">Tudo em ordem!</div><div class="alert-desc">Nenhum alerta ativo no momento.</div></div></div>';
+  } else {
+    al.innerHTML = alerts.map(a => `
+      <div class="alert-item ${a.type}">
+        <span class="alert-icon ${a.type}"><i class="ti ${a.icon}" aria-hidden="true"></i></span>
+        <div class="alert-body">
+          <div class="alert-title">${a.title}</div>
+          <div class="alert-desc">${a.desc}</div>
+        </div>
+        <span class="alert-time">${a.time}</span>
+      </div>
+    `).join('');
+  }
+
+  const tbody = document.getElementById('recent-mov');
+  tbody.innerHTML = historico.slice(0, 6).map(h => `
+    <tr>
+      <td>${getProdNome(h.prodId)}</td>
+      <td><span class="pill ${h.tipo === 'entrada' ? 'ok' : 'danger'}">${h.tipo === 'entrada' ? '↑ Entrada' : '↓ Saída'}</span></td>
+      <td>${h.qtd}</td>
+      <td style="color:var(--color-text-secondary)">${h.data}</td>
+      <td style="color:var(--color-text-secondary)">${h.resp}</td>
+    </tr>
+  `).join('');
+}
+
+function renderProdutos(filtro = '') {
+  const f = filtro.toLowerCase();
+  const lista = f ? produtos.filter(p => p.nome.toLowerCase().includes(f) || p.marca.toLowerCase().includes(f)) : produtos;
+  const tbody = document.getElementById('produtos-tbody');
+  if (lista.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" class="empty"><i class="ti ti-search"></i>Nenhum produto encontrado.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = lista.map(p => {
+    const st = getStatus(p);
+    const days = daysFromNow(p.validade);
+    let validadeStr = formatDate(p.validade);
+    if (days !== null && days <= 30 && days > 0) validadeStr += ` <span style="color:#BA7517;font-size:11px">(${days}d)</span>`;
+    if (days !== null && days <= 0) validadeStr = `<span style="color:#A32D2D">${validadeStr} ✗</span>`;
+    const usosRestantes = p.usosPorFrasco > 0 ? (p.qtd * p.usosPorFrasco) - p.usosRealizados : '—';
+    const pct = p.usosPorFrasco > 0 ? Math.max(0, Math.min(100, Math.round((usosRestantes / (p.qtd * p.usosPorFrasco)) * 100))) : null;
+    const barColor = pct !== null ? (pct > 50 ? '#1D9E75' : pct > 20 ? '#EF9F27' : '#E24B4A') : '#ccc';
+    return `<tr>
+      <td><div style="font-weight:500;font-size:13px">${p.nome}</div><div style="font-size:11px;color:var(--color-text-tertiary)">${p.categoria} · ${p.unidade}</div></td>
+      <td style="font-size:12px">${p.marca}</td>
+      <td><span style="font-weight:500">${p.qtd}</span><span style="font-size:11px;color:var(--color-text-tertiary)"> / min ${p.minimo}</span></td>
+      <td style="font-size:12px;color:var(--color-text-secondary)">${p.usosPorFrasco > 0 ? p.usosPorFrasco + ' usos/frasco' : '—'}</td>
+      <td>
+        ${pct !== null ? `<div style="display:flex;flex-direction:column;gap:3px"><span style="font-size:12px;font-weight:500">${usosRestantes}</span><div class="progress-bar-wrap"><div class="progress-bar" style="width:${pct}%;background:${barColor}"></div></div></div>` : '<span style="color:var(--color-text-tertiary)">—</span>'}
+      </td>
+      <td style="font-size:12px">${validadeStr}</td>
+      <td><span class="pill ${st.cls}">${st.label}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function filtrarProdutos(v) { renderProdutos(v); }
+
+function renderMovimentacao() {
+  const sel = document.getElementById('mov-produto');
+  sel.innerHTML = produtos.map(p => `<option value="${p.id}">${p.nome}</option>`).join('');
+  const hl = document.getElementById('history-list');
+  if (historico.length === 0) {
+    hl.innerHTML = '<div class="empty"><i class="ti ti-history"></i>Nenhuma movimentação registrada.</div>';
+    return;
+  }
+  hl.innerHTML = historico.map(h => `
+    <div class="history-item">
+      <span class="history-icon ${h.tipo}"><i class="ti ${h.tipo === 'entrada' ? 'ti-arrow-up-circle' : 'ti-arrow-down-circle'}" aria-hidden="true"></i></span>
+      <div class="history-body">
+        <div>${getProdNome(h.prodId)}</div>
+        <div class="history-meta">${h.data} · ${h.resp}</div>
+      </div>
+      <span class="history-qty ${h.tipo}">${h.tipo === 'entrada' ? '+' : '-'}${h.qtd}</span>
+    </div>
+  `).join('');
+}
+
+function registrarMovimento() {
+  const prodId = parseInt(document.getElementById('mov-produto').value);
+  const tipo = document.getElementById('mov-tipo').value;
+  const qtd = parseInt(document.getElementById('mov-qtd').value) || 0;
+  const resp = document.getElementById('mov-resp').value.trim() || 'Usuário';
+  if (qtd <= 0) return;
+  const p = produtos.find(x => x.id === prodId);
+  if (!p) return;
+  if (tipo === 'saida') {
+    if (p.qtd < qtd) { alert('Quantidade insuficiente em estoque!'); return; }
+    p.qtd -= qtd;
+    if (p.usosPorFrasco > 0) p.usosRealizados += qtd;
+  } else {
+    p.qtd += qtd;
+  }
+  const now = new Date();
+  const dataStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  historico.unshift({ prodId, tipo, qtd, data: dataStr, resp });
+  renderMovimentacao();
+  renderDashboard();
+  renderProdutos();
+}
+
+function renderUso() {
+  const reagentes = produtos.filter(p => p.usosPorFrasco > 0);
+  const div = document.getElementById('uso-cards');
+  if (reagentes.length === 0) {
+    div.innerHTML = '<div class="empty"><i class="ti ti-flask"></i>Nenhum reagente com uso por frasco cadastrado.</div>';
+    return;
+  }
+  div.innerHTML = reagentes.map(p => {
+    const total = p.qtd * p.usosPorFrasco;
+    const restantes = total - p.usosRealizados;
+    const pct = total > 0 ? Math.max(0, Math.min(100, Math.round((restantes / total) * 100))) : 0;
+    const barColor = pct > 50 ? '#1D9E75' : pct > 20 ? '#EF9F27' : '#E24B4A';
+    const st = getStatus(p);
+    return `<div class="uso-card">
+      <div class="uso-header">
+        <div>
+          <div class="uso-name">${p.nome}</div>
+          <div class="uso-brand">${p.marca} · Validade: ${formatDate(p.validade)}</div>
+        </div>
+        <span class="pill ${st.cls}">${st.label}</span>
+      </div>
+      <div style="margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--color-text-secondary);margin-bottom:4px">
+          <span>Usos restantes: <strong style="color:var(--color-text-primary)">${restantes}</strong></span>
+          <span>${pct}% disponível</span>
+        </div>
+        <div style="height:8px;background:var(--color-border-tertiary);border-radius:99px;overflow:hidden">
+          <div style="height:100%;border-radius:99px;background:${barColor};width:${pct}%;transition:width 0.3s"></div>
+        </div>
+      </div>
+      <div class="uso-stats">
+        <div class="uso-stat">
+          <div class="uso-stat-label">Estoque atual</div>
+          <div class="uso-stat-value">${p.qtd} <span style="font-size:11px;font-weight:400;color:var(--color-text-secondary)">${p.unidade}</span></div>
+        </div>
+        <div class="uso-stat">
+          <div class="uso-stat-label">Usos por frasco</div>
+          <div class="uso-stat-value">${p.usosPorFrasco}</div>
+        </div>
+        <div class="uso-stat">
+          <div class="uso-stat-label">Total realizado</div>
+          <div class="uso-stat-value">${p.usosRealizados}</div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function cadastrarProduto() {
+  const nome = document.getElementById('c-nome').value.trim();
+  const marca = document.getElementById('c-marca').value.trim();
+  if (!nome || !marca) {
+    document.getElementById('form-msg').innerHTML = '<span style="color:#A32D2D">Preencha pelo menos nome e marca.</span>';
+    return;
+  }
+  const p = {
+    id: nextId++,
+    nome,
+    marca,
+    categoria: document.getElementById('c-categoria').value,
+    unidade: document.getElementById('c-unidade').value,
+    qtd: parseInt(document.getElementById('c-qtd').value) || 0,
+    minimo: parseInt(document.getElementById('c-minimo').value) || 5,
+    validade: document.getElementById('c-validade').value,
+    usosPorFrasco: parseInt(document.getElementById('c-usos').value) || 0,
+    usosRealizados: 0,
+    obs: document.getElementById('c-obs').value.trim(),
+  };
+  produtos.push(p);
+  document.getElementById('form-msg').innerHTML = '<span style="color:#0F6E56"><i class="ti ti-check"></i> Produto cadastrado com sucesso!</span>';
+  limparForm();
+  renderDashboard();
+  renderProdutos();
+  renderUso();
+}
+
+function limparForm() {
+  ['c-nome','c-marca','c-obs','c-validade'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('c-qtd').value = 0;
+  document.getElementById('c-minimo').value = 5;
+  document.getElementById('c-usos').value = 0;
+}
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.getElementById('nav-' + name).classList.add('active');
+  if (name === 'movimentacao') renderMovimentacao();
+  if (name === 'uso') renderUso();
+  if (name === 'produtos') renderProdutos();
+}
+
+renderDashboard();
+renderProdutos();
+</script>
